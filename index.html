@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz for My Love</title>
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --card: #1a1a1a;
+      --text: #f2f2f2;
+      --muted: #cfcfcf;
+      --crimson: crimson;
+      --crimson-dark: #a3001b;
+      --border: #333;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: Poppins, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      text-align: center;
+      padding: 30px;
+      margin: 0;
+      overflow: hidden;
+    }
+    .container {
+      max-width: 560px;
+      margin: auto;
+      background: var(--card);
+      padding: 26px 22px;
+      border-radius: 20px;
+      box-shadow: 0 8px 24px rgba(255, 0, 0, 0.25);
+      border: 1px solid var(--border);
+      position: relative;
+      z-index: 1;
+    }
+    h1, h2 { color: var(--crimson); margin: 0 0 10px; }
+    p { color: var(--muted); }
+    button {
+      background: var(--crimson);
+      color: #fff;
+      padding: 12px 18px;
+      border: none;
+      border-radius: 12px;
+      margin-top: 16px;
+      cursor: pointer;
+      transition: transform .06s ease, background .2s ease;
+      font-size: 16px;
+    }
+    button:hover { background: var(--crimson-dark); }
+    button:active { transform: translateY(1px); }
+    .hidden { display: none; }
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 16px;
+      text-align: left;
+    }
+    label.option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #262626;
+      color: var(--text);
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      transition: background .2s ease, border-color .2s ease;
+      cursor: pointer;
+    }
+    label.option:hover { background: #2e0f14; border-color: var(--crimson); }
+    input[type="radio"] { accent-color: var(--crimson); }
+    input[type="text"] {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #262626;
+      color: var(--text);
+      text-align: center;
+      width: 100%;
+      max-width: 320px;
+    }
+    /* Falling hearts */
+    .heart {
+      position: fixed;
+      top: -20px;
+      color: crimson;
+      font-size: 40px;
+      animation: fall linear forwards;
+      z-index: 0;
+      pointer-events: none;
+    }
+    @keyframes fall {
+      to {
+        transform: translateY(110vh);
+        opacity: 0;
+      }
+    }
+    .love-letter {
+      margin-top: 20px;
+      padding: 20px;
+      background: #262626;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-align: left;
+      font-size: 14px;
+      white-space: pre-line;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <!-- Background music -->
+  <audio id="bg-music" loop>
+    <source src="your-song.mp3" type="audio/mpeg">
+    Your browser does not support the audio element.
+  </audio>
+
+  <div class="container" role="application" aria-label="Personal quiz">
+    <!-- Start Screen -->
+    <div id="start-screen">
+      <h1>Quiz for My Love</h1>
+      <p>Enter your name to begin.</p>
+      <input type="text" id="player-name" placeholder="Your Name" aria-label="Your name" />
+      <div>
+        <button id="start-btn" onclick="startQuiz()">Start Quiz</button>
+      </div>
+      <div>
+        <button id="music-btn" onclick="toggleMusic()">Play Song</button>
+      </div>
+    </div>
+
+    <!-- Quiz Screen -->
+    <div id="quiz-screen" class="hidden" aria-live="polite">
+      <h2 id="question"></h2>
+      <form id="quiz-form" class="options"></form>
+      <button id="next-btn" onclick="nextQuestion()">Next</button>
+      <p id="hint" style="color: var(--crimson); margin-top: 12px;"></p>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="result-screen" class="hidden">
+      <h2>Result</h2>
+      <p id="score"></p>
+      <p id="final-message"></p>
+      <div class="love-letter" id="love-letter"></div>
+      <button onclick="restartQuiz()">Play Again</button>
+    </div>
+  </div>
+
+  <script>
+    // Quiz questions with hints for wrong answers
+    const questions = [
+      {
+        question: "When did you first confess you love me?",
+        answers: ["19th May", "5th May", "12th May", "25th May"],
+        correct: 0,
+        hint: "u did that in mad's dms"
+      },
+      {
+        question: "When did we start dating?",
+        answers: ["7th April", "14th Feb", "25th Dec", "1st Jan"],
+        correct: 0,
+        hint: "how tf u need hint for this one idiot"
+      },
+      {
+        question: "What’s my favorite thing about you?",
+        answers: ["Your smile", "Your heart", "Your laugh", "Everything"],
+        correct: 3,
+        hint: "answer is cheesy but true"
+      },
+      {
+        question: "When did you start falling for me?",
+        answers: ["19th April", "5th April", "12th April", "25th April"],
+        correct: 0,
+        hint: "it was in holy week when i left u that text"
+      }
+    ];
+
+    const loveLetter = `HEY BABY,\n\nI KNOW WE ARE GOING THORUGH THE ROUGH PATCH IN OUR RELATIONSHIP,\nBUT I WANT YOU TO KNOW THIS IS NOTHING WE CAN'T GET THORUGH TOETHER,\nI AM SORRY FOR LASHING OUT AT YOU AND YES YOU DID FUCK UP A LITTLE,\nBUT BY NO MEANS OUR RELATIONSHIP IS RUINED,\nI MEAN OUR RELATIONSHIP CAN'T BE RUINED BECAUSE WE LOVE EACH OTHER ENOUGH TO GET THROUGH ANYTHING AND EVERYTHING.\n\nYOU THE SUNSHINE I WAKE UP TO, YOU ARE THE HOME I RETURN TO,\nI HAVE NEVER BEEN IN SO MUCH LOVE WITH ANYONE, NEVER BEEN SO COMMITED YOU MADE ME FEEL THE KIND OF LOVE I NEVER KNEW EXISTED,\nI OWE YOU A LOT, YOU HAVE CHANGED ME TO BE A BETTER PERSON,\nYOU BABY YOU ARE SOMEONE I CAN'T AFFORD LOSING, BECAUSE IF I DO I WILL LOSE MYSELF AND I DON'T WANT THAT.\nI WANT YOU TO BE W ME WITH EVERY PHASE OF MY LIFE, AND I WANT TO BE THERE FOR U FOR EVERY PHASE OF YOUR LIFE.\n\nYOU ALWAYS BLAME YOURSELF BUT BABY I FUCK UP AS WELL. LIKE LAST NIGHT, YOU HAVE RIGHT TO BE MAD AT ME AND I HAVE RIGHT TO BE MAD AT YOU,\nPLEASE NEVER CONSDIER BREAKING UP JUST BECAUSE I AM MAD AT YOU, NO MATTER WHAT HAPPENS I WILL NEVER LEAVE YOU, AFTER EVERTHING HAS HAPPEND,\nI KNOW YOU ARE THE ONE AND I WILL GO TO ANY ENDS TO PROTECT YOU AND OUR RELATIONSHIP.\n\nYOU ARE MY HAPPINESS, MY HEART’S DESIRE, MY EVERLASTING FLAME, THE ONE THAT MAKES MY HEART BEAT FAST. MY LOVE, MY QUEEN, I CANNOT THINK FOR A SECOND WITHOUT YOU IN MY MIND. I CHERISH YOU, PRINCESS OF BEAUTY.WHENEVER I’M WITH YOU, I’M DIFFERENT, BUT IN A GOOD WAY. I SMILE AND LAUGH MORE, AND I DON’T HAVE TO PRETEND EVERYTHING IS OKAY. I CAN DROP THE FACADE WITH YOU AND FEEL AND EXPRESS EVERYTHING GENUINELY. I NO LONGER FEEL HURT AND ALONE; I FEEL SAFE AND LOVED.THEY SAY PICTURES ARE WORTH A THOUSAND WORDS, BUT I CAN ONLY SAY THREE WORDS WHEN I LOOK AT YOUR PICTURE: I LOVE YOU.`;
+
+    let currentQuestion = 0;
+    let score = 0;
+    let playerName = "";
+
+    const music = document.getElementById("bg-music");
+    const musicBtn = document.getElementById("music-btn");
+    let isPlaying = false;
+
+    function toggleMusic() {
+      if (isPlaying) {
+        music.pause();
+        musicBtn.textContent = "Play Song";
+      } else {
+        music.play();
+        musicBtn.textContent = "Pause Song";
+      }
+      isPlaying = !isPlaying;
+    }
+
+    function startQuiz() {
+      playerName = document.getElementById("player-name").value.trim() || "Love";
+      document.getElementById("start-screen").classList.add("hidden");
+      document.getElementById("quiz-screen").classList.remove("hidden");
+      currentQuestion = 0;
+      score = 0;
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      const q = questions[currentQuestion];
+      document.getElementById("question").textContent = q.question;
+      const form = document.getElementById("quiz-form");
+      form.innerHTML = "";
+      q.answers.forEach((ans, i) => {
+        const label = document.createElement("label");
+        label.className = "option";
+        label.innerHTML = `<input type=\"radio\" name=\"answer\" value=\"${i}\" /> <span>${ans}</span>`;
+        form.appendChild(label);
+      });
+      document.getElementById("hint").textContent = "";
+    }
+
+    function nextQuestion() {
+      const selected = document.querySelector('input[name="answer"]:checked');
+      if (!selected) {
+        alert("Please select an answer.");
+        return;
+      }
+      if (parseInt(selected.value) === questions[currentQuestion].correct) {
+        score++;
+        currentQuestion++;
+        if (currentQuestion < questions.length) {
+          loadQuestion();
+        } else {
+          showResult();
+        }
+      } else {
+        document.getElementById("hint").textContent = questions[currentQuestion].hint;
+      }
+    }
+
+    function showResult() {
+      document.getElementById("quiz-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.remove("hidden");
+      document.getElementById("score").textContent = `${playerName}, YOU GOT ${score} OUT OF ${questions.length} CORRECT.`;
+      document.getElementById("final-message").textContent = "NO MATTER THE SCORE, YOU ARE ALWAYS MY PERFECT ANSWER.";
+      document.getElementById("love-letter").textContent = loveLetter;
+    }
+
+    function restartQuiz() {
+      document.getElementById("player-name").value = playerName;
+      document.getElementById("result-screen").classList.add("hidden");
+      document.getElementById("start-screen").classList.remove("hidden");
+    }
+
+    // Falling hearts animation
+    function createHeart() {
+      const heart = document.createElement("div");
+      heart.className = "heart";
+      heart.textContent = "♥";
+      heart.style.left = Math.random() * 100 + "vw";
+      heart.style.fontSize = (30 + Math.random() * 40) + "px";
+      heart.style.animationDuration = (4 + Math.random() * 4) + "s";
+      document.body.appendChild(heart);
+      setTimeout(() => heart.remove(), 8000);
+    }
+
+    setInterval(createHeart, 400);
+  </script>
+</body>
+</html>
